@@ -1,0 +1,91 @@
+// Prisma Schema for Hot Monitor
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 关键词
+model Keyword {
+  id          String   @id @default(cuid())
+  word        String   @unique
+  description String?
+  active      Boolean  @default(true)
+  group       String?  // 分组
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active])
+  @@map("keywords")
+}
+
+// 数据源
+model Feed {
+  id          String   @id @default(cuid())
+  name        String
+  url         String   @unique
+  type        String   // RSS, TWITTER, WEB_SCRAPER, API
+  config      String?  // JSON配置，如Twitter API Key
+  active      Boolean  @default(true)
+  lastFetchAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active, type])
+  @@map("feeds")
+}
+
+// 热点内容
+model HotItem {
+  id              String   @id @default(cuid())
+  title           String
+  url             String   @unique
+  content         String?
+  source          String   // 来源名称
+  feedId          String?  // 关联的数据源ID
+  feedType        String?  // 数据源类型
+
+  // AI分析结果
+  aiScore         Float    @default(0) // 相关性评分 0-1
+  isReal          Boolean? // 真实性验证
+  aiAnalysis      String?  // AI分析详情
+  matchedKeywords String   // 匹配到的关键词（JSON数组）
+
+  // 元数据
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([aiScore])
+  @@index([source])
+  @@map("hot_items")
+}
+
+// 通知记录
+model Notification {
+  id        String   @id @default(cuid())
+  type      String   // EMAIL, WEBHOOK_DINGTALK, WEBHOOK_WECOM, WEBHOOK_FEISHU
+  target    String   // 邮箱地址或Webhook URL
+  status    String   @default("PENDING") // PENDING, SENT, FAILED
+  itemId    String   // 关联的HotItem ID
+  errorMsg  String?
+  sentAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@map("notifications")
+}
+
+// 系统配置
+model SystemConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_configs")
+}
